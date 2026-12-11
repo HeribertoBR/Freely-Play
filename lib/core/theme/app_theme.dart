@@ -1,16 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_colors.dart';
+import 'app_typography.dart';
+
 class AppTheme {
   AppTheme._();
 
   static final ThemeData darkTheme = ThemeData(
     brightness: Brightness.dark,
     useMaterial3: true,
-    scaffoldBackgroundColor: const Color(0xFF101010),
-    colorScheme: const ColorScheme.dark(
-      primary: Color(0xFF8B5CF6),
-      secondary: Color(0xFF22D3EE),
-      surface: Color(0xFF1A1A1A),
+
+    scaffoldBackgroundColor: AppColors.background,
+    colorScheme: ColorScheme.dark(
+      primary: AppColors.primary,
+      secondary: AppColors.secondary,
+      surface: AppColors.surface,
+      error: AppColors.error,
+    ),
+
+    textTheme: AppTypography.textTheme,
+
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.background,
+      foregroundColor: AppColors.textPrimary,
+      elevation: 0,
+      centerTitle: true,
+    ),
+
+    dividerTheme: const DividerThemeData(
+      color: AppColors.divider,
+      thickness: 1,
     ),
   );
-  }
+}
