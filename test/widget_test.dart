@@ -1,15 +1,22 @@
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:freely_play/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freely_play/main.dart';
+
 void main() {
-  testWidgets('Freely Play inicia correctamente', (tester) async {
+  testWidgets('Freely Play muestra la pantalla de inicio', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: FreelyPlayApp(),
       ),
     );
 
-    expect(find.text('Freely Play - Inicio'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buenas vibras.'), findsOneWidget);
+    expect(find.text('Buscar'), findsOneWidget);
+    expect(find.text('Biblioteca'), findsOneWidget);
+    expect(find.text('Selecciona una canción'), findsOneWidget);
+    expect(find.text('BUENAS VIBRAS'), findsOneWidget);
   });
 }

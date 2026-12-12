@@ -1,16 +1,58 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/home/presentation/desing_system_preview_page.dart';
-final GoRouter appRouter = GoRouter(
-  initialLocation: '/',
+import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/search/presentation/pages/search_page.dart';
+import '../../features/player/presentation/player_page.dart';
+import '../../features/library/presentation/pages/library_page.dart';
+import '../../shared/widgets/main_shell.dart';
+
+final appRouter = GoRouter(
+  initialLocation: '/home',
   routes: [
-    GoRoute(
-      path: '/',
-      name: 'home',
-      builder: (context, state) {
-        return const DesignSystemPreviewPage();
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) {
+        return MainShell(
+          navigationShell: navigationShell
+        );
       },
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/home',
+              name: 'home',
+              builder: (context, state) => const HomePage(),
+            ),
+          ],
+        ),
+
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/search',
+              name: 'search',
+              builder: (context, state) => const SearchPage(),
+            ),
+          ],
+        ),
+
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/library',
+              name: 'library',
+              builder: (context, state) => const LibraryPage(),
+            ),
+          ],
+        ),
+      ],
+    ),
+
+    GoRoute(
+      path: '/player',
+      name: 'player',
+      builder: (context, state) => const PlayerPage(),
     ),
   ],
 );
