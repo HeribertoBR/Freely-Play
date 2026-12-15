@@ -7,6 +7,7 @@ class Track {
     required this.album,
     required this.duration,
     this.artworkUrl,
+    this.sourceUri,
   });
 
   final String id;
@@ -15,4 +16,7 @@ class Track {
   final String album;
   final Duration duration;
   final String? artworkUrl;
+
+  /// Ubicación del recurso de audio, si está disponible.
+  final Uri? sourceUri;
 }

@@ -1,33 +1,22 @@
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' hide RepeatMode;
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
-import '../../domain/entities/track.dart';
+import '../../domain/entities/playback_state.dart';
+import '../providers/player_provider.dart';
 
-class PlayerPage extends StatefulWidget {
+class PlayerPage extends ConsumerStatefulWidget {
   const PlayerPage({super.key});
 
   @override
-  State<PlayerPage> createState() => _PlayerPageState();
+  ConsumerState<PlayerPage> createState() => _PlayerPageState();
 }
 
-class _PlayerPageState extends State<PlayerPage> {
-  // Datos temporales para probar la interfaz.
-  final Track _track = const Track(
-    id: 'demo-001',
-    title: 'Midnight City',
-    artist: 'M83',
-    album: 'Hurry Up, We’re Dreaming',
-    duration: Duration(minutes: 4, seconds: 3),
-  );
-
-  bool _isPlaying = false;
+class _PlayerPageState extends ConsumerState<PlayerPage> {
   bool _isFavorite = false;
-  bool _isShuffled = false;
-  bool _isRepeating = false;
-
-  double _progress = 0;
   double _volume = 0.8;
 
   String _formatDuration(Duration duration) {
@@ -39,6 +28,21 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final playback = ref.watch(playerProvider);
+    final controller = ref.read(playerProvider.notifier);
+    final track = playback.currentTrack;
+
+    final duration = playback.duration > Duration.zero
+        ? playback.duration
+        : track?.duration ?? Duration.zero;
+
+    final position = playback.position;
+
+    final progress = duration.inMilliseconds > 0
+        ? (position.inMilliseconds / duration.inMilliseconds)
+            .clamp(0.0, 1.0)
+        : 0.0;
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -77,25 +81,33 @@ class _PlayerPageState extends State<PlayerPage> {
           child: Column(
             children: [
               const SizedBox(height: AppDimensions.space16),
-
-              _buildArtwork(),
-
+              _buildArtwork(track?.artworkUrl),
               const SizedBox(height: AppDimensions.space32),
-
-              _buildTrackInformation(),
-
+              _buildTrackInformation(
+                title: track?.title ?? 'Sin reproducción',
+                artist: track?.artist ?? 'Selecciona una canción',
+                album: track?.album ?? 'Tu música, tu espacio.',
+              ),
               const SizedBox(height: AppDimensions.space24),
+              _buildProgress(
+                progress: progress,
+                position: position,
+                duration: duration,
+                onChanged: duration == Duration.zero
+                    ? null
+                    : (value) {
+                        final newPosition = Duration(
+                          milliseconds:
+                              (value * duration.inMilliseconds).round(),
+                        );
 
-              _buildProgress(),
-
+                        controller.seek(newPosition);
+                      },
+              ),
               const SizedBox(height: AppDimensions.space16),
-
-              _buildPlaybackControls(),
-
+              _buildPlaybackControls(playback),
               const SizedBox(height: AppDimensions.space32),
-
-              _buildVolumeControl(),
-
+              _buildVolumeControl(controller),
               const SizedBox(height: AppDimensions.space24),
             ],
           ),
@@ -104,7 +116,7 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _buildArtwork() {
+  Widget _buildArtwork(String? artworkUrl) {
     return AspectRatio(
       aspectRatio: 1,
       child: Container(
@@ -123,16 +135,35 @@ class _PlayerPageState extends State<PlayerPage> {
             AppDimensions.radius24,
           ),
         ),
-        child: const Icon(
-          Icons.graphic_eq,
-          size: 110,
-          color: Colors.white,
-        ),
+        child: artworkUrl != null && artworkUrl.isNotEmpty
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  AppDimensions.radius24,
+                ),
+                child: Image.network(
+                  artworkUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.graphic_eq,
+                    size: 110,
+                    color: Colors.white,
+                  ),
+                ),
+              )
+            : const Icon(
+                Icons.graphic_eq,
+                size: 110,
+                color: Colors.white,
+              ),
       ),
     );
   }
 
-  Widget _buildTrackInformation() {
+  Widget _buildTrackInformation({
+    required String title,
+    required String artist,
+    required String album,
+  }) {
     return Row(
       children: [
         Expanded(
@@ -140,19 +171,19 @@ class _PlayerPageState extends State<PlayerPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _track.title,
+                title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: AppDimensions.space4),
               Text(
-                _track.artist,
+                artist,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: AppDimensions.space4),
               Text(
-                _track.album,
+                album,
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
@@ -179,22 +210,19 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _buildProgress() {
-    final currentPosition = Duration(
-      milliseconds: (_progress * _track.duration.inMilliseconds).round(),
-    );
-
+  Widget _buildProgress({
+    required double progress,
+    required Duration position,
+    required Duration duration,
+    required ValueChanged<double>? onChanged,
+  }) {
     return Column(
       children: [
         Slider(
-          value: _progress,
+          value: progress,
           min: 0,
           max: 1,
-          onChanged: (value) {
-            setState(() {
-              _progress = value;
-            });
-          },
+          onChanged: onChanged,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(
@@ -204,14 +232,14 @@ class _PlayerPageState extends State<PlayerPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _formatDuration(currentPosition),
+                _formatDuration(position),
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
                 ),
               ),
               Text(
-                _formatDuration(_track.duration),
+                _formatDuration(duration),
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
@@ -224,64 +252,63 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _buildPlaybackControls() {
+  Widget _buildPlaybackControls(PlaybackState playback) {
+    final controller = ref.read(playerProvider.notifier);
+    final hasTrack = playback.currentTrack != null;
+
+    final repeatActive = playback.repeatMode != RepeatMode.off;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         IconButton(
-          onPressed: () {
-            setState(() {
-              _isShuffled = !_isShuffled;
-            });
-          },
+          onPressed: hasTrack
+              ? () => controller.setShuffleMode(
+                    !playback.shuffleEnabled,
+                  )
+              : null,
           icon: Icon(
             Icons.shuffle,
-            color: _isShuffled
+            color: playback.shuffleEnabled
                 ? AppColors.secondary
                 : AppColors.textSecondary,
           ),
         ),
-
         IconButton(
-          onPressed: () {
-            setState(() {
-              _progress = 0;
-            });
-          },
+          onPressed: hasTrack ? controller.skipToPrevious : null,
           icon: const Icon(Icons.skip_previous, size: 34),
         ),
-
         IconButton(
-          onPressed: () {
-            setState(() {
-              _isPlaying = !_isPlaying;
-            });
-          },
+          onPressed: hasTrack ? controller.togglePlayPause : null,
           icon: Icon(
-            _isPlaying ? Icons.pause_circle : Icons.play_circle,
+            playback.isPlaying
+                ? Icons.pause_circle
+                : Icons.play_circle,
             size: 72,
             color: AppColors.primary,
           ),
         ),
-
         IconButton(
-          onPressed: () {
-            setState(() {
-              _progress = 0;
-            });
-          },
+          onPressed: hasTrack ? controller.skipToNext : null,
           icon: const Icon(Icons.skip_next, size: 34),
         ),
-
         IconButton(
-          onPressed: () {
-            setState(() {
-              _isRepeating = !_isRepeating;
-            });
-          },
+          onPressed: hasTrack
+              ? () {
+                  final nextMode = switch (playback.repeatMode) {
+                    RepeatMode.off => RepeatMode.all,
+                    RepeatMode.all => RepeatMode.one,
+                    RepeatMode.one => RepeatMode.off,
+                  };
+
+                  controller.setRepeatMode(nextMode);
+                }
+              : null,
           icon: Icon(
-            Icons.repeat,
-            color: _isRepeating
+            playback.repeatMode == RepeatMode.one
+                ? Icons.repeat_one
+                : Icons.repeat,
+            color: repeatActive
                 ? AppColors.secondary
                 : AppColors.textSecondary,
           ),
@@ -290,7 +317,7 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _buildVolumeControl() {
+  Widget _buildVolumeControl(PlayerController controller) {
     return Row(
       children: [
         const Icon(
@@ -307,6 +334,8 @@ class _PlayerPageState extends State<PlayerPage> {
               setState(() {
                 _volume = value;
               });
+
+              controller.setVolume(value);
             },
           ),
         ),

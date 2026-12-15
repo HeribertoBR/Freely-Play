@@ -3,7 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import 'package:go_router/go_router.dart';
-class HomePage extends StatelessWidget {
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../player/presentation/providers/player_provider.dart';
+
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   static const List<_MusicItem> recentMusic = [
@@ -54,8 +59,16 @@ class HomePage extends StatelessWidget {
     ),
   ];
 
-  @override
-  Widget build(BuildContext context) {
+@override
+Widget build(BuildContext context, WidgetRef ref) {
+  final initialization = ref.watch(initializePlayerProvider);
+    initialization.when(
+    data: (_) {},
+    loading: () {},
+    error: (error, stackTrace) {
+      debugPrint('Error al cargar audio de prueba: $error');
+    },
+  );
     return SafeArea(
       child: CustomScrollView(
         slivers: [
