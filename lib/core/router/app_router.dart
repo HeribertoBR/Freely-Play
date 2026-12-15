@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/search/presentation/pages/search_page.dart';
-import '../../features/player/presentation/player_page.dart';
+import '../../features/player/presentation/pages/player_page.dart';
 import '../../features/library/presentation/pages/library_page.dart';
 import '../../shared/widgets/main_shell.dart';
+
+import '../../features/settings/presentation/pages/settings_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',
@@ -22,7 +24,8 @@ final appRouter = GoRouter(
             GoRoute(
               path: '/home',
               name: 'home',
-              builder: (context, state) => const HomePage(),
+              //builder: (context, state) => const HomePage(),
+              builder:(context, state) => const SettingsPage(),
             ),
           ],
         ),
