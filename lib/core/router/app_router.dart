@@ -1,22 +1,19 @@
-import 'package:material_ui/material_ui.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/search/presentation/pages/search_page.dart';
 import '../../features/player/presentation/pages/player_page.dart';
 import '../../features/library/presentation/pages/library_page.dart';
-import '../../shared/widgets/main_shell.dart';
-
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../shared/widgets/main_shell.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
-        return MainShell(
-          navigationShell: navigationShell
-        );
+        return MainShell(navigationShell: navigationShell);
       },
       branches: [
         StatefulShellBranch(
@@ -24,12 +21,10 @@ final appRouter = GoRouter(
             GoRoute(
               path: '/home',
               name: 'home',
-              //builder: (context, state) => const HomePage(),
-              builder:(context, state) => const SettingsPage(),
+              builder: (context, state) => const HomePage(),
             ),
           ],
         ),
-
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -39,7 +34,6 @@ final appRouter = GoRouter(
             ),
           ],
         ),
-
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -50,6 +44,12 @@ final appRouter = GoRouter(
           ],
         ),
       ],
+    ),
+
+    GoRoute(
+      path: '/settings',
+      name: 'settings',
+      builder: (context, state) => const SettingsPage(),
     ),
 
     GoRoute(

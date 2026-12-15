@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
-
+import 'package:go_router/go_router.dart';
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -98,43 +98,57 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'BUENAS VIBRAS',
-                style: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(color: AppColors.secondary, letterSpacing: 1.5),
-              ),
-              const SizedBox(height: AppDimensions.space8),
-              Text(
-                'Tu música,\\ntu espacio.',
-                style: Theme.of(context).textTheme.headlineLarge
-                    ?.copyWith(fontWeight: FontWeight.bold, height: 1.1),
-              ),
-            ],
+
+Widget _buildHeader(BuildContext context) {
+  return Row(
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'BUENAS VIBRAS',
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(
+                    color: AppColors.secondary,
+                    letterSpacing: 1.5,
+                  ),
+            ),
+            const SizedBox(height: AppDimensions.space8),
+            Text(
+              'Tu música,\ntu espacio.',
+              style: Theme.of(context).textTheme.headlineLarge
+                  ?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    height: 1.1,
+                  ),
+            ),
+          ],
+        ),
+      ),
+      Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(
+            AppDimensions.radius16,
           ),
         ),
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppDimensions.radius16),
-          ),
-          child: const Icon(
-            Icons.music_note,
+        child: IconButton(
+          tooltip: 'Configuración',
+          onPressed: () => context.pushNamed('settings'),
+          icon: const Icon(
+            Icons.settings_outlined,
             color: AppColors.primary,
             size: 26,
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
+}
+
 
   Widget _buildSectionTitle(
     BuildContext context,

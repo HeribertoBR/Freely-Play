@@ -1,6 +1,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:freely_play/main.dart';
 
 void main() {
@@ -13,10 +14,42 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Buenas vibras.'), findsOneWidget);
+    // Encabezado principal.
+    expect(find.text('BUENAS VIBRAS'), findsOneWidget);
+    expect(find.text('Tu música,\ntu espacio.'), findsOneWidget);
+
+    // Primera sección.
+    expect(find.text('Acceso rápido'), findsOneWidget);
+
+    // Navegación principal.
+    expect(find.text('Inicio'), findsOneWidget);
     expect(find.text('Buscar'), findsOneWidget);
     expect(find.text('Biblioteca'), findsOneWidget);
-    expect(find.text('Selecciona una canción'), findsOneWidget);
-    expect(find.text('BUENAS VIBRAS'), findsOneWidget);
+
+    // Acceso a configuración.
+    expect(find.byTooltip('Configuración'), findsOneWidget);
+
+    // Localizar el área desplazable de Inicio.
+    final scrollable = find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byType(Scrollable),
+    );
+
+    // Comprobar secciones inferiores desplazándose.
+    await tester.scrollUntilVisible(
+      find.text('Para descubrir'),
+      300,
+      scrollable: scrollable,
+    );
+
+    expect(find.text('Para descubrir'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Tu espacio musical'),
+      300,
+      scrollable: scrollable,
+    );
+
+    expect(find.text('Tu espacio musical'), findsOneWidget);
   });
 }
