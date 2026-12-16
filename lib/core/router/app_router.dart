@@ -9,6 +9,8 @@ import '../../shared/widgets/main_shell.dart';
 
 import '../../features/player/presentation/pages/queue.dart';
 
+import '../../features/search/presentation/pages/youtube_test_page.dart';
+
 final appRouter = GoRouter(
   initialLocation: '/home',
   routes: [
@@ -50,7 +52,8 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/settings',
       name: 'settings',
-      builder: (context, state) => const SettingsPage(),
+      //builder: (context, state) => const SettingsPage(),
+      builder: (context, state) => const YouTubeTestPage(),
     ),
 
     GoRoute(
@@ -63,6 +66,12 @@ final appRouter = GoRouter(
       path: '/queue',
       name: 'queue',
       builder: (context, state) => const QueuePage(),
+    ),
+
+    GoRoute(
+      path: '/youtube-test',
+      name: 'youtube-test',
+      builder: (context, state) => const YouTubeTestPage(),
     ),
   ],
 );

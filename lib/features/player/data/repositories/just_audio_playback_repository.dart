@@ -7,13 +7,18 @@ import '../../domain/contracts/playback_repository.dart';
 import '../../domain/entities/playback_state.dart';
 import '../../domain/entities/track.dart';
 import '../datasources/local_queue_datasource.dart';
+import '../resolvers/audio_source_resolver_factory.dart';
 
 class JustAudioPlaybackRepository implements PlaybackRepository {
-  JustAudioPlaybackRepository({LocalQueueDatasource? queueDatasource})
-    : _queueDatasource = queueDatasource ?? LocalQueueDatasource() {
+  JustAudioPlaybackRepository({
+    required AudioSourceResolverFactory resolverFactory,
+    LocalQueueDatasource? queueDatasource,
+  }) : _resolverFactory = resolverFactory,
+       _queueDatasource = queueDatasource ?? LocalQueueDatasource() {
     _initializeListeners();
   }
 
+  final AudioSourceResolverFactory _resolverFactory;
   final AudioPlayer _player = AudioPlayer();
   final LocalQueueDatasource _queueDatasource;
 
@@ -92,6 +97,33 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     }
   }
 
+  Future<AudioSource> _createAudioSource(Track track) async {
+    final resolver = _resolverFactory.getResolver(track);
+
+    final resolvedSource = await resolver.resolve(track);
+    final uri = resolvedSource.uri;
+
+    if (uri.scheme == 'asset') {
+      final assetPath = uri.path.replaceFirst(RegExp(r'^/'), '');
+      return AudioSource.asset(assetPath);
+    }
+
+    return AudioSource.uri(
+      uri,
+      headers: resolvedSource.headers.isEmpty ? null : resolvedSource.headers,
+    );
+  }
+
+  bool _hasValidSourceIdentity(Track track) {
+    switch (track.sourceType) {
+      case TrackSourceType.local:
+        return track.sourceUri != null;
+
+      case TrackSourceType.youtubeMusic:
+        return track.providerId != null && track.providerId!.isNotEmpty;
+    }
+  }
+
   void _updateState({
     Track? currentTrack,
     bool clearCurrentTrack = false,
@@ -162,9 +194,9 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     }
 
     for (final item in tracks) {
-      if (item.sourceUri == null) {
+      if (!_hasValidSourceIdentity(item)) {
         throw StateError(
-          'La canción "${item.title}" no tiene una fuente de audio.',
+          'La canción "${item.title}" no tiene una identidad de origen válida.',
         );
       }
     }
@@ -183,18 +215,9 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     );
 
     try {
-      await _player.setAudioSources(
-        tracks.map((item) {
-          final uri = item.sourceUri!;
+      final audioSources = await Future.wait(tracks.map(_createAudioSource));
 
-          if (uri.scheme == 'asset') {
-            return AudioSource.asset(uri.path.replaceFirst(RegExp(r'^/'), ''));
-          }
-
-          return AudioSource.uri(uri);
-        }).toList(),
-        initialIndex: initialIndex,
-      );
+      await _player.setAudioSources(audioSources, initialIndex: initialIndex);
 
       await _persistQueue(initialIndex);
     } catch (error) {
@@ -219,27 +242,12 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     final tracks = savedQueue.tracks;
     final initialIndex = savedQueue.currentIndex;
 
-    // Validar que todas las pistas tengan una fuente de audio.
-    if (tracks.any((track) => track.sourceUri == null)) {
-      await _queueDatasource.clearQueue();
-      return false;
-    }
-
     try {
       _queue = List<Track>.from(tracks);
 
-      await _player.setAudioSources(
-        _queue.map((track) {
-          final uri = track.sourceUri!;
+      final audioSources = await Future.wait(_queue.map(_createAudioSource));
 
-          if (uri.scheme == 'asset') {
-            return AudioSource.asset(uri.path.replaceFirst(RegExp(r'^/'), ''));
-          }
-
-          return AudioSource.uri(uri);
-        }).toList(),
-        initialIndex: initialIndex,
-      );
+      await _player.setAudioSources(audioSources, initialIndex: initialIndex);
 
       _updateState(
         queue: List.unmodifiable(_queue),
@@ -257,21 +265,22 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
       debugPrint('Error al restaurar la cola: $error');
       debugPrintStack(stackTrace: stackTrace);
 
-      _queue = [];
-
-      await _queueDatasource.clearQueue();
+      // Conservamos la cola aunque alguna fuente no pueda resolverse.
+      _queue = List<Track>.from(tracks);
 
       _updateState(
-        queue: [],
-        currentIndex: 0,
-        clearCurrentTrack: true,
-        status: PlaybackStatus.idle,
+        queue: List.unmodifiable(_queue),
+        currentIndex: initialIndex,
+        currentTrack: _queue[initialIndex],
+        status: PlaybackStatus.error,
         isPlaying: false,
         position: Duration.zero,
-        duration: Duration.zero,
+        duration: _queue[initialIndex].duration,
+        errorMessage: error.toString(),
       );
 
-      return false;
+      // Evita que initialize() sustituya la cola por la canción de prueba.
+      return true;
     }
   }
 
@@ -288,14 +297,15 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
 
   @override
   Future<void> addToQueue(Track track) async {
-    if (track.sourceUri == null) {
+    if (!_hasValidSourceIdentity(track)) {
       throw StateError(
-        'La canción "${track.title}" no tiene una fuente de audio.',
+        'La canción "${track.title}" no tiene una identidad de origen válida.',
       );
     }
 
-    await _player.addAudioSource(AudioSource.uri(track.sourceUri!));
+    final audioSource = await _createAudioSource(track);
 
+    await _player.addAudioSource(audioSource);
     _queue.add(track);
 
     _updateState(queue: List.unmodifiable(_queue));

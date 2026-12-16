@@ -52,5 +52,9 @@ dependencies {
     implementation(
         "com.github.MetrolistGroup.innertubex:innertubex:v0.14.0"
     )
+
+    implementation("io.ktor:ktor-client-okhttp:3.6.2")
+
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
 

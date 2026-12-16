@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,10 +6,7 @@ import '../models/track_model.dart';
 import '../../domain/entities/track.dart';
 
 class SavedQueue {
-  const SavedQueue({
-    required this.tracks,
-    required this.currentIndex,
-  });
+  const SavedQueue({required this.tracks, required this.currentIndex});
 
   final List<Track> tracks;
   final int currentIndex;
@@ -35,6 +31,8 @@ class LocalQueueDatasource {
           duration: track.duration,
           artworkUrl: track.artworkUrl,
           sourceUri: track.sourceUri,
+          sourceType: track.sourceType,
+          providerId: track.providerId,
         );
 
         return model.toMap();
@@ -42,10 +40,7 @@ class LocalQueueDatasource {
       'currentIndex': currentIndex,
     };
 
-    await preferences.setString(
-      _queueKey,
-      jsonEncode(data),
-    );
+    await preferences.setString(_queueKey, jsonEncode(data));
   }
 
   Future<SavedQueue?> loadQueue() async {
@@ -63,9 +58,7 @@ class LocalQueueDatasource {
       final tracksData = data['tracks'] as List<dynamic>;
 
       final tracks = tracksData.map((item) {
-        return TrackModel.fromMap(
-          Map<String, dynamic>.from(item as Map),
-        );
+        return TrackModel.fromMap(Map<String, dynamic>.from(item as Map));
       }).toList();
 
       if (tracks.isEmpty) {
@@ -74,15 +67,11 @@ class LocalQueueDatasource {
 
       final savedIndex = data['currentIndex'] as int? ?? 0;
 
-      final currentIndex = savedIndex >= 0 &&
-              savedIndex < tracks.length
+      final currentIndex = savedIndex >= 0 && savedIndex < tracks.length
           ? savedIndex
           : 0;
 
-      return SavedQueue(
-        tracks: tracks,
-        currentIndex: currentIndex,
-      );
+      return SavedQueue(tracks: tracks, currentIndex: currentIndex);
     } catch (_) {
       await preferences.remove(_queueKey);
       return null;

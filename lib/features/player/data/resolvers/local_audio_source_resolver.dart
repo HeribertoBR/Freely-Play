@@ -1,9 +1,10 @@
 import '../../domain/contracts/audio_source_resolver.dart';
+import '../../domain/entities/resolved_audio_source.dart';
 import '../../domain/entities/track.dart';
 
 class LocalAudioSourceResolver implements AudioSourceResolver {
   @override
-  Future<Uri> resolve(Track track) async {
+  Future<ResolvedAudioSource> resolve(Track track) async {
     if (track.sourceType != TrackSourceType.local) {
       throw UnsupportedError(
         'LocalAudioSourceResolver no admite canciones de '
@@ -19,6 +20,6 @@ class LocalAudioSourceResolver implements AudioSourceResolver {
       );
     }
 
-    return sourceUri;
+    return ResolvedAudioSource(uri: sourceUri);
   }
 }

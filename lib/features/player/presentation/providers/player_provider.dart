@@ -13,12 +13,32 @@ import 'package:flutter/foundation.dart';
 import '../../domain/contracts/audio_source_resolver.dart';
 import '../../data/resolvers/local_audio_source_resolver.dart';
 
+import '../../data/resolvers/audio_source_resolver_factory.dart';
+import '../../data/resolvers/youtube_music_audio_source_resolver.dart';
+
 final localAudioSourceResolverProvider = Provider<AudioSourceResolver>((ref) {
   return LocalAudioSourceResolver();
 });
 
+final youtubeMusicAudioSourceResolverProvider =
+    Provider<AudioSourceResolver>((ref) {
+      return YouTubeMusicAudioSourceResolver();
+    });
+
+final audioSourceResolverFactoryProvider =
+    Provider<AudioSourceResolverFactory>((ref) {
+      return AudioSourceResolverFactory(
+        localResolver: ref.watch(localAudioSourceResolverProvider),
+        youtubeMusicResolver: ref.watch(
+          youtubeMusicAudioSourceResolverProvider,
+        ),
+      );
+    });
+
 final playbackRepositoryProvider = Provider<PlaybackRepository>((ref) {
-  final repository = JustAudioPlaybackRepository();
+  final repository = JustAudioPlaybackRepository(
+    resolverFactory: ref.watch(audioSourceResolverFactoryProvider),
+  );
 
   ref.onDispose(() {
     unawaited(repository.dispose());
