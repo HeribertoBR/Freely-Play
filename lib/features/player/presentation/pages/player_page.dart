@@ -1,4 +1,3 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide RepeatMode;
 import 'package:go_router/go_router.dart';
@@ -39,8 +38,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     final position = playback.position;
 
     final progress = duration.inMilliseconds > 0
-        ? (position.inMilliseconds / duration.inMilliseconds)
-            .clamp(0.0, 1.0)
+        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
         : 0.0;
 
     return Scaffold(
@@ -59,17 +57,15 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                 color: AppColors.textSecondary,
               ),
             ),
-            Text(
-              'Freely Play',
-              style: TextStyle(fontSize: 14),
-            ),
+            Text('Freely Play', style: TextStyle(fontSize: 14)),
           ],
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.more_vert),
+            tooltip: 'Cola de reproducción',
+            onPressed: () => context.push('/queue'),
+            icon: const Icon(Icons.queue_music),
           ),
         ],
       ),
@@ -97,8 +93,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                     ? null
                     : (value) {
                         final newPosition = Duration(
-                          milliseconds:
-                              (value * duration.inMilliseconds).round(),
+                          milliseconds: (value * duration.inMilliseconds)
+                              .round(),
                         );
 
                         controller.seek(newPosition);
@@ -123,23 +119,15 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
         width: double.infinity,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [
-              Color(0xFF6544A0),
-              Color(0xFF176C78),
-              Color(0xFF101010),
-            ],
+            colors: [Color(0xFF6544A0), Color(0xFF176C78), Color(0xFF101010)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(
-            AppDimensions.radius24,
-          ),
+          borderRadius: BorderRadius.circular(AppDimensions.radius24),
         ),
         child: artworkUrl != null && artworkUrl.isNotEmpty
             ? ClipRRect(
-                borderRadius: BorderRadius.circular(
-                  AppDimensions.radius24,
-                ),
+                borderRadius: BorderRadius.circular(AppDimensions.radius24),
                 child: Image.network(
                   artworkUrl,
                   fit: BoxFit.cover,
@@ -150,11 +138,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                   ),
                 ),
               )
-            : const Icon(
-                Icons.graphic_eq,
-                size: 110,
-                color: Colors.white,
-              ),
+            : const Icon(Icons.graphic_eq, size: 110, color: Colors.white),
       ),
     );
   }
@@ -177,10 +161,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: AppDimensions.space4),
-              Text(
-                artist,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              Text(artist, style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: AppDimensions.space4),
               Text(
                 album,
@@ -200,9 +181,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
           },
           icon: Icon(
             _isFavorite ? Icons.favorite : Icons.favorite_border,
-            color: _isFavorite
-                ? AppColors.primary
-                : AppColors.textSecondary,
+            color: _isFavorite ? AppColors.primary : AppColors.textSecondary,
             size: 28,
           ),
         ),
@@ -218,16 +197,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
   }) {
     return Column(
       children: [
-        Slider(
-          value: progress,
-          min: 0,
-          max: 1,
-          onChanged: onChanged,
-        ),
+        Slider(value: progress, min: 0, max: 1, onChanged: onChanged),
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space4,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -263,9 +235,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       children: [
         IconButton(
           onPressed: hasTrack
-              ? () => controller.setShuffleMode(
-                    !playback.shuffleEnabled,
-                  )
+              ? () => controller.setShuffleMode(!playback.shuffleEnabled)
               : null,
           icon: Icon(
             Icons.shuffle,
@@ -281,9 +251,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
         IconButton(
           onPressed: hasTrack ? controller.togglePlayPause : null,
           icon: Icon(
-            playback.isPlaying
-                ? Icons.pause_circle
-                : Icons.play_circle,
+            playback.isPlaying ? Icons.pause_circle : Icons.play_circle,
             size: 72,
             color: AppColors.primary,
           ),
@@ -308,9 +276,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
             playback.repeatMode == RepeatMode.one
                 ? Icons.repeat_one
                 : Icons.repeat,
-            color: repeatActive
-                ? AppColors.secondary
-                : AppColors.textSecondary,
+            color: repeatActive ? AppColors.secondary : AppColors.textSecondary,
           ),
         ),
       ],
@@ -320,11 +286,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
   Widget _buildVolumeControl(PlayerController controller) {
     return Row(
       children: [
-        const Icon(
-          Icons.volume_down,
-          color: AppColors.textSecondary,
-          size: 20,
-        ),
+        const Icon(Icons.volume_down, color: AppColors.textSecondary, size: 20),
         Expanded(
           child: Slider(
             value: _volume,
@@ -339,11 +301,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
             },
           ),
         ),
-        const Icon(
-          Icons.volume_up,
-          color: AppColors.textSecondary,
-          size: 20,
-        ),
+        const Icon(Icons.volume_up, color: AppColors.textSecondary, size: 20),
       ],
     );
   }

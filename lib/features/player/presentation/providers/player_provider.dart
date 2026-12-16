@@ -8,6 +8,7 @@ import '../../domain/entities/playback_state.dart';
 import '../../domain/entities/track.dart';
 
 import 'local_audio_provider.dart';
+
 import 'package:flutter/foundation.dart';
 
 final playbackRepositoryProvider = Provider<PlaybackRepository>((ref) {
@@ -68,14 +69,14 @@ class PlayerController extends Notifier<PlaybackState> {
   //   await _repository.play();
   // }
   Future<void> play() async {
-  try {
-    await _repository.play();
-  } catch (error, stackTrace) {
-    debugPrint('Error al reproducir audio: $error');
-    debugPrintStack(stackTrace: stackTrace);
-    rethrow;
+    try {
+      await _repository.play();
+    } catch (error, stackTrace) {
+      debugPrint('Error al reproducir audio: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      rethrow;
+    }
   }
-}
 
   /// Pausa la reproducción.
   Future<void> pause() async {
@@ -106,6 +107,11 @@ class PlayerController extends Notifier<PlaybackState> {
     await _repository.skipToPrevious();
   }
 
+  /// Reproduce una canción específica de la cola.
+  Future<void> playQueueItem(int index) async {
+    await _repository.playQueueItem(index);
+  }
+
   /// Cambia la posición de reproducción.
   Future<void> seek(Duration position) async {
     await _repository.seek(position);
@@ -127,13 +133,10 @@ class PlayerController extends Notifier<PlaybackState> {
   }
 
   Future<void> loadTestTrack() async {
-  final track = ref.read(testTrackProvider);
+    final track = ref.read(testTrackProvider);
 
-  await _repository.playTrack(
-    track,
-    queue: [track],
-  );
-}
+    await _repository.prepareTrack(track, queue: [track]);
+  }
 }
 
 final playerProvider = NotifierProvider<PlayerController, PlaybackState>(

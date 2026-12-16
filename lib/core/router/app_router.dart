@@ -1,4 +1,3 @@
-
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/presentation/pages/home_page.dart';
@@ -7,6 +6,8 @@ import '../../features/player/presentation/pages/player_page.dart';
 import '../../features/library/presentation/pages/library_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../shared/widgets/main_shell.dart';
+
+import '../../features/player/presentation/pages/queue.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',
@@ -56,6 +57,12 @@ final appRouter = GoRouter(
       path: '/player',
       name: 'player',
       builder: (context, state) => const PlayerPage(),
+    ),
+
+    GoRoute(
+      path: '/queue',
+      name: 'queue',
+      builder: (context, state) => const QueuePage(),
     ),
   ],
 );

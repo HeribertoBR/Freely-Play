@@ -15,6 +15,12 @@ abstract class PlaybackRepository {
     int initialIndex = 0,
   });
 
+  Future<void> prepareTrack(
+    Track track, {
+    List<Track> queue = const [],
+    int initialIndex = 0,
+  });
+
   /// Reanuda la reproducción.
   Future<void> play();
 
@@ -29,6 +35,9 @@ abstract class PlaybackRepository {
 
   /// Regresa a la canción anterior.
   Future<void> skipToPrevious();
+
+  /// Reproduce una canción específica de la cola.
+  Future<void> playQueueItem(int index);
 
   /// Busca una posición específica.
   Future<void> seek(Duration position);

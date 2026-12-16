@@ -1,4 +1,3 @@
-
 import '../models/track_model.dart';
 
 class LocalAudioDatasource {
@@ -9,7 +8,9 @@ class LocalAudioDatasource {
       artist: 'Freely Play',
       album: 'Audio local',
       duration: Duration.zero,
-      sourceUri: Uri.parse('assets/audio/cancion_prueba.mp3'),
+      sourceUri: Uri.parse(
+        'asset:///assets/audio/cancion_prueba.mp3',
+      ),
     );
   }
 }

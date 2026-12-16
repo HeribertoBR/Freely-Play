@@ -117,7 +117,7 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
   }
 
   @override
-  Future<void> playTrack(
+  Future<void> prepareTrack(
     Track track, {
     List<Track> queue = const [],
     int initialIndex = 0,
@@ -150,16 +150,18 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     );
 
     try {
-      // await _player.setAudioSources(
-      //   tracks.map((item) => AudioSource.uri(item.sourceUri!)).toList(),
-      //   initialIndex: initialIndex,
-      // );
       await _player.setAudioSources(
-        tracks.map((item) => AudioSource.uri(item.sourceUri!)).toList(),
+        tracks.map((item) {
+          final uri = item.sourceUri!;
+
+          if (uri.scheme == 'asset') {
+            return AudioSource.asset(uri.path.replaceFirst(RegExp(r'^/'), ''));
+          }
+
+          return AudioSource.uri(uri);
+        }).toList(),
         initialIndex: initialIndex,
       );
-
-      unawaited(_player.play());
     } catch (error) {
       _updateState(
         status: PlaybackStatus.error,
@@ -169,6 +171,17 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
 
       rethrow;
     }
+  }
+
+  @override
+  Future<void> playTrack(
+    Track track, {
+    List<Track> queue = const [],
+    int initialIndex = 0,
+  }) async {
+    await prepareTrack(track, queue: queue, initialIndex: initialIndex);
+
+    unawaited(_player.play());
   }
 
   @override
@@ -243,6 +256,17 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     } else if (_player.position > Duration.zero) {
       await _player.seek(Duration.zero);
     }
+  }
+
+  @override
+  Future<void> playQueueItem(int index) async {
+    if (index < 0 || index >= _queue.length) {
+      throw RangeError.index(index, _queue);
+    }
+
+    await _player.seek(Duration.zero, index: index);
+
+    await _player.play();
   }
 
   @override
