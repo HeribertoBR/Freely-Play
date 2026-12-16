@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.freelyplay.freely_play"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 //flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -47,3 +47,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation(
+        "com.github.MetrolistGroup.innertubex:innertubex:v0.14.0"
+    )
+}
+

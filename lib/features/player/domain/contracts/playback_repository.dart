@@ -56,4 +56,8 @@ abstract class PlaybackRepository {
 
   /// Cambia el volumen del reproductor.
   Future<void> setVolume(double volume);
+
+  /// Recupera la última cola guardada.
+  /// Devuelve true si encontró y restauró una cola válida.
+  Future<bool> restoreQueue();
 }

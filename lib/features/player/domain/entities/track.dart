@@ -1,3 +1,7 @@
+enum TrackSourceType {
+  local,
+  youtubeMusic,
+}
 
 class Track {
   const Track({
@@ -8,6 +12,8 @@ class Track {
     required this.duration,
     this.artworkUrl,
     this.sourceUri,
+    this.sourceType = TrackSourceType.local,
+    this.providerId,
   });
 
   final String id;
@@ -19,4 +25,10 @@ class Track {
 
   /// Ubicación del recurso de audio, si está disponible.
   final Uri? sourceUri;
+
+  /// Tipo de origen de la canción.
+  final TrackSourceType sourceType;
+
+  /// Identificador del proveedor, cuando corresponda.
+  final String? providerId;
 }

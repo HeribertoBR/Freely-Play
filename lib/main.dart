@@ -8,6 +8,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/presentation/providers/settings_provider.dart';
 
+import 'features/player/presentation/providers/player_provider.dart';
 void main() {
   runApp(const ProviderScope(child: FreelyPlayApp()));
 }
@@ -18,7 +19,8 @@ class FreelyPlayApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-
+    ref.watch(initializePlayerProvider);
+    
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
         final lightTheme = settings.dynamicColor &&

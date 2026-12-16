@@ -1,17 +1,21 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../domain/contracts/playback_repository.dart';
 import '../../domain/entities/playback_state.dart';
 import '../../domain/entities/track.dart';
+import '../datasources/local_queue_datasource.dart';
 
 class JustAudioPlaybackRepository implements PlaybackRepository {
-  JustAudioPlaybackRepository() {
+  JustAudioPlaybackRepository({LocalQueueDatasource? queueDatasource})
+    : _queueDatasource = queueDatasource ?? LocalQueueDatasource() {
     _initializeListeners();
   }
 
   final AudioPlayer _player = AudioPlayer();
+  final LocalQueueDatasource _queueDatasource;
 
   PlaybackState _state = const PlaybackState();
 
@@ -63,6 +67,12 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
               : null,
           clearCurrentTrack: validIndex < 0 || validIndex >= _queue.length,
         );
+
+        if (validIndex >= 0 && validIndex < _queue.length) {
+          unawaited(_persistQueue(validIndex));
+        } else if (_queue.isEmpty) {
+          unawaited(_persistQueue());
+        }
       }),
     );
   }
@@ -116,6 +126,29 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     }
   }
 
+  Future<void> _persistQueue([int? currentIndex]) async {
+    try {
+      if (_queue.isEmpty) {
+        await _queueDatasource.clearQueue();
+        return;
+      }
+
+      final index = currentIndex ?? _player.currentIndex ?? _state.currentIndex;
+
+      if (index < 0 || index >= _queue.length) {
+        return;
+      }
+
+      await _queueDatasource.saveQueue(
+        tracks: List.unmodifiable(_queue),
+        currentIndex: index,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Error al guardar la cola: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   @override
   Future<void> prepareTrack(
     Track track, {
@@ -162,6 +195,8 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
         }).toList(),
         initialIndex: initialIndex,
       );
+
+      await _persistQueue(initialIndex);
     } catch (error) {
       _updateState(
         status: PlaybackStatus.error,
@@ -170,6 +205,73 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
       );
 
       rethrow;
+    }
+  }
+
+  @override
+  Future<bool> restoreQueue() async {
+    final savedQueue = await _queueDatasource.loadQueue();
+
+    if (savedQueue == null || savedQueue.tracks.isEmpty) {
+      return false;
+    }
+
+    final tracks = savedQueue.tracks;
+    final initialIndex = savedQueue.currentIndex;
+
+    // Validar que todas las pistas tengan una fuente de audio.
+    if (tracks.any((track) => track.sourceUri == null)) {
+      await _queueDatasource.clearQueue();
+      return false;
+    }
+
+    try {
+      _queue = List<Track>.from(tracks);
+
+      await _player.setAudioSources(
+        _queue.map((track) {
+          final uri = track.sourceUri!;
+
+          if (uri.scheme == 'asset') {
+            return AudioSource.asset(uri.path.replaceFirst(RegExp(r'^/'), ''));
+          }
+
+          return AudioSource.uri(uri);
+        }).toList(),
+        initialIndex: initialIndex,
+      );
+
+      _updateState(
+        queue: List.unmodifiable(_queue),
+        currentIndex: initialIndex,
+        currentTrack: _queue[initialIndex],
+        status: PlaybackStatus.ready,
+        isPlaying: false,
+        position: Duration.zero,
+        duration: _queue[initialIndex].duration,
+        clearError: true,
+      );
+
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('Error al restaurar la cola: $error');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _queue = [];
+
+      await _queueDatasource.clearQueue();
+
+      _updateState(
+        queue: [],
+        currentIndex: 0,
+        clearCurrentTrack: true,
+        status: PlaybackStatus.idle,
+        isPlaying: false,
+        position: Duration.zero,
+        duration: Duration.zero,
+      );
+
+      return false;
     }
   }
 
@@ -197,6 +299,8 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
     _queue.add(track);
 
     _updateState(queue: List.unmodifiable(_queue));
+
+    await _persistQueue();
   }
 
   @override
@@ -219,6 +323,8 @@ class JustAudioPlaybackRepository implements PlaybackRepository {
           : null,
       clearCurrentTrack: currentIndex < 0 || currentIndex >= _queue.length,
     );
+
+    await _persistQueue(currentIndex);
   }
 
   @override

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
-import '../../domain/entities/playback_state.dart';
+//import '../../domain/entities/playback_state.dart';
 import '../../domain/entities/track.dart';
 import '../providers/player_provider.dart';
 

@@ -10,6 +10,12 @@ import '../../domain/entities/track.dart';
 import 'local_audio_provider.dart';
 
 import 'package:flutter/foundation.dart';
+import '../../domain/contracts/audio_source_resolver.dart';
+import '../../data/resolvers/local_audio_source_resolver.dart';
+
+final localAudioSourceResolverProvider = Provider<AudioSourceResolver>((ref) {
+  return LocalAudioSourceResolver();
+});
 
 final playbackRepositoryProvider = Provider<PlaybackRepository>((ref) {
   final repository = JustAudioPlaybackRepository();
@@ -132,10 +138,13 @@ class PlayerController extends Notifier<PlaybackState> {
     await _repository.setVolume(volume);
   }
 
-  Future<void> loadTestTrack() async {
-    final track = ref.read(testTrackProvider);
+  Future<void> initialize() async {
+    final restored = await _repository.restoreQueue();
 
-    await _repository.prepareTrack(track, queue: [track]);
+    if (!restored) {
+      final track = ref.read(testTrackProvider);
+      await _repository.prepareTrack(track, queue: [track]);
+    }
   }
 }
 
@@ -144,5 +153,5 @@ final playerProvider = NotifierProvider<PlayerController, PlaybackState>(
 );
 
 final initializePlayerProvider = FutureProvider<void>((ref) async {
-  await ref.read(playerProvider.notifier).loadTestTrack();
+  await ref.read(playerProvider.notifier).initialize();
 });
